@@ -1,22 +1,28 @@
-const SHELL = 'travelmate-shell-v1';
-const ASSETS = ['/', '/styles.css', '/app.js', '/ui.js'];
-
-self.addEventListener('install', event => {
-  event.waitUntil(caches.open(SHELL).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
-});
-self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys
-    .filter(key => key.startsWith('travelmate-shell-') && key !== SHELL)
-    .map(key => caches.delete(key)))).then(() => self.clients.claim()));
-});
-self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.origin !== location.origin ||
-      (event.request.mode !== 'navigate' && !ASSETS.includes(url.pathname))) return;
-  if (url.pathname.startsWith('/api/') || url.pathname === '/health') return;
-  event.respondWith(fetch(event.request).then(async response => {
-    const key = event.request.mode === 'navigate' ? '/' : url.pathname;
-    if (response.ok) await (await caches.open(SHELL)).put(key, response.clone());
-    return response;
-  }).catch(() => caches.match(event.request.mode === 'navigate' ? '/' : url.pathname)));
+const version = "travel-v1";
+const assets = [
+  "/",
+  "/style.css",
+  "/app.mjs",
+  "/domain.mjs",
+  "/lucide.min.js",
+  "/bay.jpg",
+  "/lake.jpg",
+  "/city.jpg",
+  ...["latin", "latin-ext", "vietnamese"].map(
+    (x) => "/manrope-" + x + "-wght-normal.woff2",
+  ),
+];
+self.addEventListener("install", (e) =>
+  e.waitUntil(
+    caches
+      .open(version)
+      .then((c) => c.addAll(assets))
+      .then(() => self.skipWaiting()),
+  ),
+);
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", (e) => {
+  const u = new URL(e.request.url);
+  if (u.origin === location.origin && assets.includes(u.pathname))
+    e.respondWith(fetch(e.request).catch(() => caches.match(u.pathname)));
 });
